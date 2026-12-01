@@ -36,6 +36,14 @@ android {
     }
 
     signingConfigs {
+        // Public, disposable key used only for the Discussion #429 test APKs.
+        // Never use this key for production releases.
+        create("discussion429") {
+            storeFile = rootProject.file("discussion429-testkey.jks")
+            storePassword = "testkey123"
+            keyAlias = "testkey"
+            keyPassword = "testkey123"
+        }
         if (!keystoreProperties.isEmpty) {
             create("release") {
                 storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
@@ -67,12 +75,11 @@ android {
         }
 
         // A separately installable, release-optimized build for Discussion #429.
-        // It uses release shrinking/optimization, but a disposable debug key
-        // rather than the private production signing key.
+        // It uses release shrinking/optimization and the public Discussion #429 test key.
         create("discussion429") {
             initWith(getByName("release"))
             applicationIdSuffix = ".testlaunch"
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("discussion429")
             matchingFallbacks += listOf("release")
         }
     }
