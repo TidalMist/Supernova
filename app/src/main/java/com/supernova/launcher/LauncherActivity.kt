@@ -3002,59 +3002,68 @@ class LauncherActivity :
     // whether it did. Circle and Adaptive icon play their launcher-side part
     // first (LaunchPrelude) and launch as it ends.
     private fun launchWithAnimation(item: View?, launch: (Rect?, android.os.Bundle?) -> Boolean) {
-        // A tap while another launch's prelude plays.
         if (launchPrelude.isBusy) return
         val prefs = viewModel.state.value.prefs
-        // With animations off: no transition at all.
-        val none = if (Animations.enabled(prefs)) null else
-            android.app.ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle()
-        // From the icon, as Launcher3's opens, rather than the whole item: a
-        // desktop icon spans its cell, label and all.
-        val anchor = item?.findViewById<View>(R.id.icon) ?: item?.findViewById<View>(R.id.appIcon) ?: item
-        if (anchor == null || anchor.width == 0 || anchor.height == 0) {
-            launch(null, none)
-            return
-        }
-        val bounds = anchor.screenRect()
-        if (none != null) {
-            launch(bounds, none)
-            return
-        }
-        val style = prefs.launchAnimation
-        val snapshot = if (style == LaunchAnimation.CIRCLE || style == LaunchAnimation.ADAPTIVE_ICON) {
-            runLogged("draw launch icon") { anchor.drawToBitmap() }.getOrNull()
-        } else {
-            null
-        }
-        if (snapshot == null) {
-            launch(bounds, runLogged("build launch options") { launchOptions(style, anchor) }.getOrNull())
-            return
-        }
-        val root = IntArray(2).also { binding.root.getLocationOnScreen(it) }
-        val rect = android.graphics.RectF(bounds).apply { offset(-root[0].toFloat(), -root[1].toFloat()) }
-        if (style == LaunchAnimation.CIRCLE) {
-            val color = viewModel.appCatalog().dominantColorOf(snapshot) ?: android.graphics.Color.WHITE
-            launchPrelude.circle(rect.centerX(), rect.centerY(), color, Animations.duration(prefs, CIRCLE_FILL_MS)) {
-                if (!launch(bounds, launchOptions(style, anchor))) launchPrelude.clear()
-            }
-        } else {
-            // A search result's press ripple would stay behind as a gray
-            // tile where the lifted icon was.
-            item?.let {
-                it.isPressed = false
-                it.jumpDrawablesToCurrentState()
-            }
-            // The tapped item's height stands in for Launcher3's cell height.
-            val cellHeight = (item ?: anchor).height.toFloat()
-            launchPrelude.liftIcon(anchor, rect, snapshot, cellHeight, Animations.factor(prefs)) { from ->
-                val scaleUp = android.app.ActivityOptions.makeScaleUpAnimation(
-                    binding.root, from.left, from.top, from.width(), from.height()
-                ).toBundle()
-                if (!launch(bounds, scaleUp)) launchPrelude.clear()
-            }
-        }
-    }
+        val icon = item?.findViewById<View>(R.id.icon)
+            ?: item?.findViewById(R.id.appIcon)
+        val anchor = icon ?: item
 
+        fun beginLaunch() {
+            // With animations off: no transition at all.
+            val none = if (Animations.enabled(prefs)) null else
+                android.app.ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle()
+            if (anchor == null || anchor.width == 0 || anchor.height == 0) {
+                launch(null, none)
+                return
+            }
+            val bounds = anchor.screenRect()
+            if (none != null) {
+                launch(bounds, none)
+                return
+            }
+            val style = prefs.launchAnimation
+            val snapshot = if (style == LaunchAnimation.CIRCLE || style == LaunchAnimation.ADAPTIVE_ICON) {
+                runLogged("draw launch icon") { anchor.drawToBitmap() }.getOrNull()
+            } else {
+                null
+            }
+            if (snapshot == null) {
+                launch(bounds, runLogged("build launch options") { launchOptions(style, anchor) }.getOrNull())
+                return
+            }
+            val root = IntArray(2).also { binding.root.getLocationOnScreen(it) }
+            val rect = android.graphics.RectF(bounds).apply { offset(-root[0].toFloat(), -root[1].toFloat()) }
+            if (style == LaunchAnimation.CIRCLE) {
+                val color = viewModel.appCatalog().dominantColorOf(snapshot) ?: android.graphics.Color.WHITE
+                launchPrelude.circle(rect.centerX(), rect.centerY(), color, Animations.duration(prefs, CIRCLE_FILL_MS)) {
+                    if (!launch(bounds, launchOptions(style, anchor))) launchPrelude.clear()
+                }
+            } else {
+                // A search result's press ripple would stay behind as a gray
+                // tile where the lifted icon was.
+                item?.let {
+                    it.isPressed = false
+                    it.jumpDrawablesToCurrentState()
+                }
+                // The tapped item's height stands in for Launcher3's cell height.
+                val cellHeight = (item ?: anchor).height.toFloat()
+                launchPrelude.liftIcon(anchor, rect, snapshot, cellHeight, Animations.factor(prefs)) { from ->
+                    val scaleUp = android.app.ActivityOptions.makeScaleUpAnimation(
+                        binding.root, from.left, from.top, from.width(), from.height()
+                    ).toBundle()
+                    if (!launch(bounds, scaleUp)) launchPrelude.clear()
+                }
+            }
+        }
+
+        // A tap confirmed as an actual launch gets feedback; swipes and
+        // long-press drags never reach this method. Do not wait for the
+        // animation before starting the app.
+        if (icon != null && !icon.isPressed) {
+            com.supernova.launcher.ui.PressScale.launchPress(icon)
+        }
+        beginLaunch()
+    }
     // Each style's options. Circle's is the fade the
     // app opens with once its circle has filled the screen; Adaptive icon
     // falls back to the plain scale-up when its icon can't be pictured.
