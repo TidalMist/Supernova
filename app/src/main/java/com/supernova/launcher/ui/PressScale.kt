@@ -42,6 +42,29 @@ object PressScale {
     // For an app's or a folder's icon image (see above).
     fun attachIcon(view: View) = attach(view, ICON_PRESSED)
 
+    // Android may confirm a quick tap as a click before its delayed pressed
+    // state appears in a scrolling container. Pulse on that confirmed click,
+    // so the feedback does not depend on how long the finger was held.
+    fun tap(view: View) {
+        val prefs = view.context.appGraph.preferences.latest ?: return
+        val ms = Animations.duration(prefs, OUT_MS)
+        if (ms <= 0L) return
+
+        // Finish any state-driven press first. A real long-enough press is
+        // left alone by IconTileLayout and uses its regular release animation.
+        view.jumpDrawablesToCurrentState()
+        view.animate().cancel()
+        view.scaleX = ICON_PRESSED
+        view.scaleY = ICON_PRESSED
+        view.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(ms)
+            .setInterpolator(Motion.OUT)
+            .start()
+    }
+
+
     private fun attach(view: View, depth: Float) {
         val press = Press(view, depth)
         view.stateListAnimator = StateListAnimator().apply {
