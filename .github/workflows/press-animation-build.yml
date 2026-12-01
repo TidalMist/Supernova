@@ -1,4 +1,4 @@
-name: Build Discussion 429 APK
+name: Build Discussion 429 optimized test APK
 
 on:
   push:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build debug APK
+    name: Build optimized test APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -45,13 +45,13 @@ jobs:
           ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
 
       - name: Build APK
-        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
+        run: ./gradlew --no-daemon --stacktrace :app:assembleDiscussion429
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
           name: Supernova-Discussion-429-${{ github.run_number }}
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/discussion429/*.apk
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
