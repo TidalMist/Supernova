@@ -34,6 +34,8 @@ object PressScale {
     private const val OUT_MS = 150L
     private const val LAUNCH_PRESS_IN_MS = 55L
     private const val LAUNCH_PRESS_OUT_MS = 110L
+    private const val LAUNCH_PRESS_IN_MS = 55L
+    private const val LAUNCH_PRESS_OUT_MS = 110L
     private const val RIPPLE_ALPHA = 0x33
     private const val ALPHA_SHIFT = 24
     private const val RGB = 0xFFFFFF
@@ -43,6 +45,36 @@ object PressScale {
 
     // For an app's or a folder's icon image (see above).
     fun attachIcon(view: View) = attach(view, ICON_PRESSED)
+
+    // Start the press feedback without holding up the launch. The caller
+    // starts the app immediately after scheduling this view animation.
+    fun launchPress(view: View) {
+        val prefs = view.context.appGraph.preferences.latest ?: return
+        val pressMs = Animations.duration(prefs, LAUNCH_PRESS_IN_MS)
+        val releaseMs = Animations.duration(prefs, LAUNCH_PRESS_OUT_MS)
+        if (pressMs <= 0L) return
+
+        view.animate().cancel()
+        view.animate()
+            .scaleX(ICON_PRESSED)
+            .scaleY(ICON_PRESSED)
+            .setDuration(pressMs)
+            .setInterpolator(Motion.OUT)
+            .withEndAction {
+                if (releaseMs > 0L) {
+                    view.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(releaseMs)
+                        .setInterpolator(Motion.OUT)
+                        .start()
+                } else {
+                    view.scaleX = 1f
+                    view.scaleY = 1f
+                }
+            }
+            .start()
+    }
 
     // Start the press feedback without holding up the launch. The caller
     // starts the app immediately after scheduling this view animation.
