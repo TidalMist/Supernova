@@ -36,6 +36,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Decode public test signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 --decode discussion429-testkey.jks.base64 > discussion429-testkey.jks
+          test -s discussion429-testkey.jks
+          chmod 600 discussion429-testkey.jks
+
       - name: Install Android SDK Platform 37
         shell: bash
         run: |
