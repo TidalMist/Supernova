@@ -6,16 +6,12 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.widget.LinearLayout
 
-// An app's or a folder's tile. It shows its press as the finger lands.
+// An app's or a folder's tile. Android owns its visual press timing: in a
+// scrolling container it delays the pressed state while deciding whether a
+// touch becomes a scroll. A tap still gets the normal pressed feedback.
 //
-// Every tile is in something that scrolls (the home pages, a list), where
-// Android holds a press back for 100ms in case the touch becomes a scroll. A
-// quick tap is over by then: its press began with the click, and what the
-// click builds kept it from being drawn. A touch that does become a scroll
-// lets the press out when the scroll takes it.
-//
-// Only how the tile looks is early: the tap and the long-press keep
-// Android's own timing.
+// Folder preparation is separate from that visual state: onTouched reports
+// when a finger lands and lifts so FolderParts can prepare the card.
 class IconTileLayout @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -32,7 +28,9 @@ class IconTileLayout @JvmOverloads constructor(
         val handled = super.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> if (handled && isClickable) {
-                isPressed = true
+                // Keep folder preparation separate from the visual press.
+                // View itself delays pressed feedback inside scrolling containers
+                // until it can distinguish a tap from a scroll.
                 onTouched?.invoke(true)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> onTouched?.invoke(false)
