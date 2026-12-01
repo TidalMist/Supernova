@@ -65,6 +65,16 @@ android {
                 "proguard-rules.pro"
             )
         }
+
+        // A separately installable, release-optimized build for Discussion #429.
+        // It uses release shrinking/optimization, but a disposable debug key
+        // rather than the private production signing key.
+        create("discussion429") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".testlaunch"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
     }
 
     buildFeatures {
